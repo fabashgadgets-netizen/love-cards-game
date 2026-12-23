@@ -22,6 +22,7 @@ button.secondary{background:var(--soft);color:var(--deep)}button.dark{background
 .categorygrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cat{background:#fff3f7;color:#8f3458;border:1px solid #f2cad8;margin:0;padding:12px 8px}.cat.active{background:#e84f83;color:white}
 .card{background:linear-gradient(145deg,#fff,#fff0f5);border:1px solid #efc1d1;border-radius:22px;min-height:190px;padding:24px 18px;text-align:center;display:flex;flex-direction:column;justify-content:center;margin-top:14px}
 .card .tag{font-size:11px;letter-spacing:2px;color:#a34b6d;font-weight:800;text-transform:uppercase}.card .question{font-family:Georgia,serif;font-size:23px;line-height:1.35;margin:16px 0}
+.responsebox{margin-top:16px;padding:14px;background:#fff5f8;border:1px solid var(--line);border-radius:16px}.responsebox textarea{width:100%;min-height:86px;resize:vertical;padding:12px;border:1px solid #e7c5d1;border-radius:12px;font:inherit;font-size:15px}.answer{padding:10px 12px;background:#fff;border:1px solid #f2d5df;border-radius:12px;margin-top:8px;font-size:14px;white-space:pre-wrap}.answer strong{color:var(--deep)}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{font-size:12px;background:#ffe7ef;color:#913755;border-radius:99px;padding:7px 10px}
 footer{text-align:center;font-size:11px;color:#9b8790;margin-top:25px}
 a{color:var(--deep)}
@@ -63,6 +64,7 @@ a{color:var(--deep)}
 <div class="categorygrid" id="categories"></div>
 <div class="card" id="playingCard"><div class="tag">Love Cards</div><div class="question">Choose a category, then draw your first card.</div></div>
 <p class="muted" id="cardMeta" style="text-align:center">Your answers stay between the two of you.</p>
+<div id="responseArea" class="responsebox hidden"><label for="responseText">Your answer</label><textarea id="responseText" maxlength="1000" placeholder="Type your answer here..."></textarea><button id="submitResponse">Submit my answer</button><div id="answers"></div></div>
 <button id="drawBtn">Draw a card 💗</button>
 <button id="passBtn" class="secondary">Pass the turn</button>
 <button id="copyInviteGame" class="secondary">Copy invite link</button>
@@ -114,7 +116,13 @@ function render(){
   $("playingCard").querySelector(".tag").textContent=room.current_card.category||"Love Cards";
   $("playingCard").querySelector(".question").textContent=room.current_card.text||"Pick another card.";
   $("cardMeta").textContent="Drawn by "+(room.current_card.by||"your partner");
- } else {$("playingCard").innerHTML='<div class="tag">Love Cards</div><div class="question">Choose a category, then draw your first card.</div>';$("cardMeta").textContent="Your answers stay between the two of you.";}
+  $("responseArea").classList.remove("hidden");
+  const answers=room.current_card.answers||{};
+  $("answers").innerHTML='';
+  [["host",room.host_name],["guest",room.guest_name||"Player 2"]].forEach(([r,n])=>{if(answers[r]){const d=document.createElement("div");d.className="answer";const b=document.createElement("strong");b.textContent=n+": ";d.appendChild(b);d.appendChild(document.createTextNode(answers[r]));$("answers").appendChild(d);}});
+  const mine=answers[role]||""; if(document.activeElement!==$("responseText")) $("responseText").value=mine;
+  $("submitResponse").textContent=mine?"Update my answer":"Submit my answer";
+ } else {$("playingCard").innerHTML='<div class="tag">Love Cards</div><div class="question">Choose a category, then draw your first card.</div>';$("cardMeta").textContent="Your answers stay between the two of you.";$("responseArea").classList.add("hidden");$("answers").innerHTML='';}
 }
 async function loadRoom(roomCode,asRole,name){
  const {data,error}=await db.from("love_rooms").select("*").eq("room_code",roomCode).maybeSingle();
@@ -153,9 +161,16 @@ function draw(){
  const cards=decks[category];const text=cards[Math.floor(Math.random()*cards.length)];
  updateRoom({current_category:category,current_card:{category,text,by:myName},current_turn:role==="host"?"guest":"host"});
 }
+async function submitResponse(){
+ if(!room||!room.current_card)return;
+ const answer=$("responseText").value.trim();if(!answer){status("Type your answer before submitting.","err");return;}
+ const latest={...(room.current_card.answers||{}),[role]:answer};
+ await updateRoom({current_card:{...room.current_card,answers:latest}});
+ status("Your answer has been shared with your partner!","ok");
+}
 function pass(){if(room&&room.current_turn===role)updateRoom({current_turn:role==="host"?"guest":"host"});}
 async function copyInvite(){try{await navigator.clipboard.writeText(invite());status("Invite link copied. Send it to your partner!","ok");}catch(e){status("Copy didn't work here. Share room code: "+room.room_code,"");}}
-$("createBtn").onclick=createRoom;$("showJoinBtn").onclick=()=>$("joinBox").classList.toggle("hidden");$("joinBtn").onclick=joinRoom;$("drawBtn").onclick=draw;$("passBtn").onclick=pass;$("copyInvite").onclick=copyInvite;$("copyInviteGame").onclick=copyInvite;
+$("submitResponse").onclick=submitResponse;$("createBtn").onclick=createRoom;$("showJoinBtn").onclick=()=>$("joinBox").classList.toggle("hidden");$("joinBtn").onclick=joinRoom;$("drawBtn").onclick=draw;$("passBtn").onclick=pass;$("copyInvite").onclick=copyInvite;$("copyInviteGame").onclick=copyInvite;
 renderCategories();
 (async()=>{
  try{const {error}=await db.from("love_rooms").select("room_code").limit(1);if(error)throw error;status("Ready! Create a room or join your partner.","ok");}
