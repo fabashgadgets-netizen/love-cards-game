@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#251a24">
+<title>Love Cards ❤️</title>
+<style>
+:root{--bg:#fff7f8;--ink:#2b2028;--pink:#e84f83;--deep:#9d3159;--soft:#ffe3ec;--line:#f3c9d7;--green:#267a55}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#ffe8ef 0,#fff7f8 42%,#fff 100%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);min-height:100vh}
+main{max-width:560px;margin:auto;padding:22px 17px 40px}.brand{text-align:center;padding:20px 0 12px}.heart{font-size:35px}.brand h1{font-family:Georgia,serif;font-size:38px;margin:3px 0;color:var(--deep)}.brand p{margin:5px 0;color:#806b76}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;margin:14px 0;box-shadow:0 8px 26px #8d385015}
+h2{font-size:20px;margin:0 0 12px}label{display:block;font-weight:650;font-size:13px;margin:13px 0 6px}
+input,select{width:100%;padding:14px 13px;border:1px solid #e7c5d1;border-radius:13px;font-size:16px;background:#fff;color:var(--ink)}
+button{border:0;border-radius:14px;padding:14px 17px;background:var(--pink);color:#fff;font-size:15px;font-weight:750;cursor:pointer;width:100%;margin-top:12px}
+button.secondary{background:var(--soft);color:var(--deep)}button.dark{background:#34232e}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:9px}.row>*{flex:1}.muted{color:#806e78;font-size:13px;line-height:1.5}.hidden{display:none!important}
+.status{padding:10px 12px;border-radius:12px;background:#f8edf1;color:#6e4355;font-size:13px;margin:12px 0}
+.status.ok{background:#e9f7ef;color:#246846}.status.err{background:#fff0f0;color:#a33333}
+.roomcode{font-size:28px;letter-spacing:6px;font-weight:850;text-align:center;color:var(--deep);padding:8px}
+.players{display:flex;justify-content:space-between;gap:10px}.player{flex:1;background:#fff4f7;border-radius:14px;padding:12px;text-align:center;font-weight:700}.player small{display:block;font-size:11px;color:#8c6b79;font-weight:500}
+.categorygrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cat{background:#fff3f7;color:#8f3458;border:1px solid #f2cad8;margin:0;padding:12px 8px}.cat.active{background:#e84f83;color:white}
+.card{background:linear-gradient(145deg,#fff,#fff0f5);border:1px solid #efc1d1;border-radius:22px;min-height:190px;padding:24px 18px;text-align:center;display:flex;flex-direction:column;justify-content:center;margin-top:14px}
+.card .tag{font-size:11px;letter-spacing:2px;color:#a34b6d;font-weight:800;text-transform:uppercase}.card .question{font-family:Georgia,serif;font-size:23px;line-height:1.35;margin:16px 0}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{font-size:12px;background:#ffe7ef;color:#913755;border-radius:99px;padding:7px 10px}
+footer{text-align:center;font-size:11px;color:#9b8790;margin-top:25px}
+a{color:var(--deep)}
+</style>
+</head>
+<body>
+<main>
+<header class="brand"><div class="heart">💌</div><h1>Love Cards</h1><p>A little game for two hearts, even miles apart.</p></header>
+<div id="status" class="status">Connecting to your game room service…</div>
+
+<section id="welcome" class="panel">
+<h2>Let’s play together ❤️</h2>
+<label>Your name</label><input id="myName" maxlength="24" placeholder="e.g. Alex">
+<div class="row">
+<button id="createBtn">Create a room</button>
+<button id="showJoinBtn" class="secondary">Join a room</button>
+</div>
+<div id="joinBox" class="hidden">
+<label>Room code</label><input id="joinCode" maxlength="6" autocapitalize="characters" placeholder="6-character code">
+<button id="joinBtn">Join game</button>
+</div>
+<p class="muted">One of you creates a room and shares the invite link or code. The other joins from their own phone.</p>
+</section>
+
+<section id="lobby" class="panel hidden">
+<div class="topline"><h2>Your private game room</h2><span class="pill" id="roomState">Waiting</span></div>
+<div class="roomcode" id="roomCode">------</div>
+<p class="muted" style="text-align:center">Share this code or the invite link with your person.</p>
+<button class="secondary" id="copyInvite">Copy invite link</button>
+<div class="players" style="margin-top:16px">
+<div class="player"><small>PLAYER 1</small><span id="hostName">Host</span></div>
+<div class="player"><small>PLAYER 2</small><span id="guestName">Waiting…</span></div>
+</div>
+<div id="lobbyHint" class="muted" style="margin-top:14px;text-align:center">Waiting for your partner to join…</div>
+</section>
+
+<section id="game" class="panel hidden">
+<div class="topline"><h2>Choose your vibe</h2><span class="pill" id="turnPill">Your turn</span></div>
+<div class="categorygrid" id="categories"></div>
+<div class="card" id="playingCard"><div class="tag">Love Cards</div><div class="question">Choose a category, then draw your first card.</div></div>
+<p class="muted" id="cardMeta" style="text-align:center">Your answers stay between the two of you.</p>
+<button id="drawBtn">Draw a card 💗</button>
+<button id="passBtn" class="secondary">Pass the turn</button>
+<button id="copyInviteGame" class="secondary">Copy invite link</button>
+</section>
+
+<footer>Made with ❤️ for two people who choose each other.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://pxgaxlmuuesnxfurhzze.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_TsKHDhJoievTiS_MWG0TKQ_NsjAWj30";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = id => document.getElementById(id);
+let room=null, role=null, myName="", category="Getting to know you", channel=null, busy=false;
+const decks = {
+"Getting to know you":[
+"What was your first impression of me?","What is something small that instantly makes your day better?","When do you feel most understood by me?","What is one thing you wish people asked you more often?","What memory from your childhood still makes you smile?","What is something you are quietly proud of?","What does a perfect day together look like to you?","What is one thing you want us to learn together?","What makes you feel appreciated?","What is a side of you that you wish I saw more often?"],
+"Romance":[
+"When did you realise you were catching feelings for me?","What is your favourite way for me to show affection?","Describe our ideal date night.","Which song reminds you of us, and why?","What little romantic gesture would melt your heart?","What do you find most attractive about me beyond looks?","What is one moment with me you would happily relive?","What nickname secretly makes you smile?","What does feeling loved look like to you?","If we could disappear for a weekend, where would we go?"],
+"Funny & playful":[
+"What is the funniest thing I do without noticing?","If we were in a reality show, what would it be called?","Which one of us would survive longer on a deserted island?","Give me a ridiculous but cute nickname.","What is my most predictable habit?","If I were a food, what would I be?","What harmless prank would you play on me?","Who is more dramatic between us? Defend your answer.","Do your best impression of me.","What silly competition should we have?"],
+"Deep talks":[
+"What is something you find difficult to say out loud?","What helps you feel safe during a disagreement?","What does commitment mean to you?","What is a fear you are working through?","How can I support you better when life gets stressful?","What lesson from a past experience changed you?","What does a healthy relationship look like to you?","What is one boundary that matters a lot to you?","When do you feel most vulnerable?","What is something you hope your future self thanks you for?"],
+"Dreams & future":[
+"What country would you love us to visit together?","What is one big dream you want to achieve?","What would our dream home feel like?","What new experience should we try this year?","What does success look like to you in five years?","If money and time were no issue, what would you do?","What tradition should we start as a couple?","What skill would you love us to learn together?","What is on your personal bucket list?","Describe a future memory you hope we create."],
+"Sweet challenges":[
+"Send me a voice note saying three things you like about me.","Give me a 20-second sincere compliment.","Choose a song for me and tell me why you chose it.","Tell me one thing you want a hug for.","Send your cutest selfie right now (only if you feel like it).","Plan a simple date for us using only things we already have.","Finish this sentence: I feel lucky when you…","Describe our relationship using only five emojis.","Tell me one thing you appreciate that I did recently.","Give me a virtual forehead kiss and explain the occasion."],
+"Flirty (keep it cute)":[
+"What outfit of mine do you love most?","What is the most distracting thing about me?","What kind of kiss is your favourite?","What is one flirty message you have wanted to send me?","When do I look especially attractive to you?","What is your favourite kind of cuddling?","What would make our next date extra romantic?","What is one compliment you think but don't say enough?","If I were beside you right now, what would you want first: a hug, a kiss or a chat?","Describe your perfect goodnight moment with me."]
+};
+function status(msg,type=""){ $("status").textContent=msg; $("status").className="status "+type; }
+function show(id){["welcome","lobby","game"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase();}
+function invite(){return location.origin+location.pathname+"?room="+room.room_code;}
+function safeName(s){return (s||"").trim().slice(0,24);}
+function renderCategories(){ $("categories").innerHTML=""; Object.keys(decks).forEach(c=>{let b=document.createElement("button");b.className="cat"+(category===c?" active":"");b.textContent=c;b.onclick=()=>{category=c;renderCategories();};$("categories").appendChild(b);});}
+function render(){
+ if(!room)return;
+ $("roomCode").textContent=room.room_code;$("hostName").textContent=room.host_name;$("guestName").textContent=room.guest_name||"Waiting…";
+ $("roomState").textContent=room.guest_name?"Both joined":"Waiting";
+ $("lobbyHint").textContent=room.guest_name?"You're together. Let the cards begin!":"Waiting for your partner to join…";
+ if(room.guest_name) show("game"); else show("lobby");
+ const myTurn=room.current_turn===role;
+ $("turnPill").textContent=myTurn?"Your turn":(room.current_turn==="host"?room.host_name:room.guest_name)+"'s turn";
+ $("drawBtn").disabled=!myTurn||!room.guest_name||busy;
+ $("passBtn").disabled=!myTurn||!room.guest_name||busy;
+ if(room.current_card){
+  $("playingCard").innerHTML='<div class="tag"></div><div class="question"></div>';
+  $("playingCard").querySelector(".tag").textContent=room.current_card.category||"Love Cards";
+  $("playingCard").querySelector(".question").textContent=room.current_card.text||"Pick another card.";
+  $("cardMeta").textContent="Drawn by "+(room.current_card.by||"your partner");
+ } else {$("playingCard").innerHTML='<div class="tag">Love Cards</div><div class="question">Choose a category, then draw your first card.</div>';$("cardMeta").textContent="Your answers stay between the two of you.";}
+}
+async function loadRoom(roomCode,asRole,name){
+ const {data,error}=await db.from("love_rooms").select("*").eq("room_code",roomCode).maybeSingle();
+ if(error)throw error;if(!data)throw new Error("We couldn't find that room. Check the code and try again.");
+ room=data;role=asRole;myName=name;
+ subscribe();render();status("Connected to your room.","ok");
+}
+function subscribe(){
+ if(channel)db.removeChannel(channel);
+ channel=db.channel("room-"+room.room_code).on("postgres_changes",{event:"*",schema:"public",table:"love_rooms",filter:"room_code=eq."+room.room_code},payload=>{
+  if(payload.new){room=payload.new;render();}
+ }).subscribe();
+}
+async function createRoom(){
+ try{myName=safeName($("myName").value);if(!myName)throw new Error("Enter your name first.");
+ const roomCode=code();const {data,error}=await db.from("love_rooms").insert({room_code:roomCode,host_name:myName,current_turn:"host",status:"waiting"}).select().single();
+ if(error)throw error;room=data;role="host";subscribe();render();status("Room created. Share the invite link with your partner.","ok");
+ }catch(e){status(e.message||"Could not create room.","err");}
+}
+async function joinRoom(){
+ try{myName=safeName($("myName").value);if(!myName)throw new Error("Enter your name first.");
+ const roomCode=$("joinCode").value.trim().toUpperCase();if(roomCode.length!==6)throw new Error("Enter the six-character room code.");
+ const {data,error}=await db.from("love_rooms").select("*").eq("room_code",roomCode).maybeSingle();
+ if(error)throw error;if(!data)throw new Error("Room not found. Check the code.");
+ if(data.guest_name && data.guest_name!==myName)throw new Error("This room already has a guest.");
+ const {data:updated,error:upErr}=await db.from("love_rooms").update({guest_name:myName,status:"playing",updated_at:new Date().toISOString()}).eq("room_code",roomCode).select().single();
+ if(upErr)throw upErr;room=updated;role="guest";subscribe();render();status("You've joined the room!","ok");
+ }catch(e){status(e.message||"Could not join room.","err");}
+}
+async function updateRoom(fields){
+ busy=true;render();const {data,error}=await db.from("love_rooms").update({...fields,updated_at:new Date().toISOString()}).eq("room_code",room.room_code).select().single();busy=false;
+ if(error){status(error.message,"err");render();return;}room=data;render();
+}
+function draw(){
+ if(!room||room.current_turn!==role)return;
+ const cards=decks[category];const text=cards[Math.floor(Math.random()*cards.length)];
+ updateRoom({current_category:category,current_card:{category,text,by:myName},current_turn:role==="host"?"guest":"host"});
+}
+function pass(){if(room&&room.current_turn===role)updateRoom({current_turn:role==="host"?"guest":"host"});}
+async function copyInvite(){try{await navigator.clipboard.writeText(invite());status("Invite link copied. Send it to your partner!","ok");}catch(e){status("Copy didn't work here. Share room code: "+room.room_code,"");}}
+$("createBtn").onclick=createRoom;$("showJoinBtn").onclick=()=>$("joinBox").classList.toggle("hidden");$("joinBtn").onclick=joinRoom;$("drawBtn").onclick=draw;$("passBtn").onclick=pass;$("copyInvite").onclick=copyInvite;$("copyInviteGame").onclick=copyInvite;
+renderCategories();
+(async()=>{
+ try{const {error}=await db.from("love_rooms").select("room_code").limit(1);if(error)throw error;status("Ready! Create a room or join your partner.","ok");}
+ catch(e){status("Connection check failed: "+(e.message||"Check your Supabase settings."),"err");}
+ const urlRoom=new URLSearchParams(location.search).get("room");if(urlRoom){$("joinBox").classList.remove("hidden");$("joinCode").value=urlRoom.toUpperCase();}
+})();
+</script>
+</body>
+</html>
